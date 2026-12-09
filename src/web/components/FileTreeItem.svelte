@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { DirEntry } from '../lib/types';
   import { getFileIcon } from '../lib/icons';
+  import { matchesSearch } from '../lib/keynav';
   import { slide } from 'svelte/transition';
   import { quintOut } from 'svelte/easing';
   import FileTreeItem from './FileTreeItem.svelte';
@@ -17,16 +18,6 @@
   let { entry, depth, activePath, searchQuery, onSelect, onPrefetch }: Props = $props();
 
   let isOpen = $state(false);
-
-  // Search matching logic
-  function matchesSearch(node: DirEntry, query: string): boolean {
-    if (!query) return true;
-    if (!node.is_dir) {
-      return node.name.toLowerCase().includes(query);
-    }
-    // Directory matches if any child matches
-    return node.children.some(c => matchesSearch(c, query));
-  }
 
   let visible = $derived(matchesSearch(entry, searchQuery));
   let forceOpen = $derived(searchQuery !== '' && entry.is_dir && visible);

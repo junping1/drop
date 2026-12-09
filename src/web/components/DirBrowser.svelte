@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { DirEntry, FilePreviewData } from '../lib/types';
+  import { tick } from 'svelte';
   import { fetchFile, fetchGitInfo, prefetch, getCached } from '../lib/api';
+  import { adjacentFile, arrowStep, isTypingTarget, listFiles } from '../lib/keynav';
   import SearchBox from './SearchBox.svelte';
   import FileTree from './FileTree.svelte';
   import Preview from './Preview.svelte';
@@ -179,15 +181,19 @@
   function handleSidebarKeydown(e: KeyboardEvent) {
     const items = getVisibleItems();
     if (!items.length) return;
+    const focusedItem = items.indexOf(document.activeElement as HTMLElement);
+    if (focusedItem !== -1) focusedIndex = focusedItem;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       focusedIndex = Math.min(focusedIndex + 1, items.length - 1);
       items[focusedIndex]?.focus();
+      openFocusedFile(items[focusedIndex]);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       focusedIndex = Math.max(focusedIndex - 1, 0);
       items[focusedIndex]?.focus();
+      openFocusedFile(items[focusedIndex]);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       const item = items[focusedIndex];
@@ -216,6 +222,43 @@
       }
     }
   }
+
+  // Moving focus onto a file in the sidebar previews it right away.
+  function openFocusedFile(item: HTMLElement | undefined) {
+    const path = item?.getAttribute('data-path');
+    if (path == null) return;
+    const node = findTreeNode(path);
+    if (node && !node.is_dir) {
+      handleSelect(path);
+    }
+  }
+
+  // Up/down anywhere on the page (outside the sidebar and text fields) switches
+  // to the previous/next file, walking into collapsed folders and honouring the
+  // sidebar search filter.
+  function handlePageKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || activeTab !== 'files') return;
+    const step = arrowStep(e);
+    if (step === null || isTypingTarget(e.target)) return;
+    if (sidebarEl && e.target instanceof Node && sidebarEl.contains(e.target)) return;
+
+    const files = listFiles(tree, searchQuery);
+    const next = adjacentFile(files, currentFile, step);
+    if (!next) return;
+    e.preventDefault();
+    handleSelect(next);
+
+    const after = adjacentFile(files, next, step);
+    if (after) handlePrefetch(after);
+    tick().then(() => {
+      sidebarEl?.querySelector('.tree-item.active')?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  $effect(() => {
+    window.addEventListener('keydown', handlePageKeydown);
+    return () => window.removeEventListener('keydown', handlePageKeydown);
+  });
 
   // Get the filename from currentFile
   let currentFileName = $derived(currentFile ? currentFile.split('/').pop() || '' : '');
