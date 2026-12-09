@@ -18,6 +18,26 @@
     style.textContent = '.file-header, .file-footer { display: none !important; }';
     iframeDoc.head.appendChild(style);
 
+    // Keys pressed after clicking into the preview land in this iframe, not the
+    // page. Re-dispatch up/down on the iframe element so page-level handlers
+    // (directory share file switching) still see them; if a handler takes the
+    // key, stop the iframe from scrolling as well.
+    iframeDoc.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      if (!iframeEl) return;
+      const forwarded = new KeyboardEvent('keydown', {
+        key: e.key,
+        code: e.code,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      if (!iframeEl.dispatchEvent(forwarded)) e.preventDefault();
+    });
+
     // Patch links for in-app navigation
     const links = iframeDoc.querySelectorAll('a[href]');
     const currentDir = relPath.includes('/')

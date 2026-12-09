@@ -12,7 +12,7 @@ Share local files, folders, stdin content, and Git diffs through time-limited pr
 
 - Share code, logs, configs, Markdown, CSV, media, or generated artifacts without leaving the terminal.
 - Give an AI coding agent a reliable way to show files it created or edited.
-- Share a whole project directory with a searchable file tree and split-pane preview UI.
+- Share a whole project directory with a searchable file tree and split-pane preview UI; press ↑/↓ to step through files.
 - Turn a Git commit into a readable page with metadata and highlighted diffs.
 - Keep access temporary by default with TTL-based links.
 
